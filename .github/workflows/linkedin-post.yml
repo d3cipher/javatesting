@@ -1,0 +1,43 @@
+name: Generate LinkedIn Post Kit
+
+# Runs Tue/Wed/Thu at 08:00 IST (02:30 UTC) — Abhinav's prime posting window.
+# Also runnable on demand from the Actions tab.
+on:
+  schedule:
+    - cron: "30 2 * * 2,3,4"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Generate post kit
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python generate_post.py
+
+      - name: Commit generated kit
+        run: |
+          git config user.name "Abhinav LinkedIn Bot"
+          git config user.email "dr.absaxena@gmail.com"
+          if [ -n "$(git status --porcelain posts/)" ]; then
+            git add posts/
+            git commit -m "Add LinkedIn post kit for $(TZ=Asia/Kolkata date +%Y-%m-%d)"
+            git push
+          else
+            echo "No new post kit to commit."
+          fi
